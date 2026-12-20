@@ -1,0 +1,49 @@
+{
+  "name": "rail-redline",
+  "version": "1.0.0",
+  "description": "An open source AI writing editor that removes AI tells and shows its work. Zero dependencies.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "rail": "bin/rail.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check:self": "node bin/rail.js check README.md CONTRIBUTING.md"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "ai-writing",
+    "ai-writing-editor",
+    "humanize-ai-text",
+    "copy-editing",
+    "seo-copywriting",
+    "em-dash",
+    "cli",
+    "anthropic",
+    "dataforseo",
+    "claude"
+  ],
+  "homepage": "https://paddock20.com/rail/redline",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/letsgotime/rail-redline.git"
+  },
+  "bugs": {
+    "url": "https://github.com/letsgotime/rail-redline/issues"
+  },
+  "author": "Paddock20 <hello@paddock20.com> (https://paddock20.com)",
+  "license": "MIT"
+}

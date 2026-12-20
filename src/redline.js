@@ -1,0 +1,147 @@
+// redline(): the full flow. Scan the source, optionally ground it, ask the
+// model for a rewrite, scan the answer, retry once with the findings fed back,
+// then return the clean copy, the redline and the receipt.
+
+import { scan } from './scan.js';
+import { factScan, keptFacts, KIND_NOUN } from './factscan.js';
+import { resolveVoice } from './voices.js';
+import { resolveDestination } from './destinations.js';
+import { buildSystemPrompt, buildUserMessage, buildRetryMessage, parseReply } from './prompt.js';
+import { callAnthropic, DEFAULT_MODEL } from './anthropic.js';
+import { ground } from './grounding.js';
+import { receipt as makeReceipt, redlineSection } from './receipt.js';
+
+/** What is wrong with a candidate rewrite. Empty array means it passes. */
+export function problemsWith({ after, facts, length, limit }) {
+  const problems = [];
+  if (after.tellCount) {
+    const list = Object.entries(after.tells).map(([k, n]) => `"${k}" x${n}`).join(', ');
+    problems.push(`Banned tells are still present: ${list}.`);
+  }
+  if (after.dashes) problems.push(`${after.dashes} em or en dash(es) remain. Use a period or a comma.`);
+  for (const f of facts.findings) {
+    problems.push(`Unsupported ${KIND_NOUN[f.kind] ?? f.kind} "${f.value}" is not in the source text (${f.context}).`);
+  }
+  if (limit && length > limit) problems.push(`The copy is ${length} characters. The limit is ${limit}.`);
+  return problems;
+}
+
+/**
+ * Run a full redline.
+ *
+ * @param {object} o
+ * @param {string} o.text                 the original copy
+ * @param {string} [o.apiKey]             Anthropic key (the CLI passes ANTHROPIC_API_KEY)
+ * @param {string} [o.model]              default claude-sonnet-5-5
+ * @param {string} [o.voice]              plain | warm | technical | authoritative | path to a voice file
+ * @param {string} [o.destination]        website | document | linkedin | instagram | email | x | meta
+ * @param {string} [o.intent]
+ * @param {string[]} [o.ground]           keyword phrases for DataForSEO grounding
+ * @param {string[]} [o.exclude]          phrases to exclude from the target on purpose
+ * @param {{login?: string, password?: string}} [o.dataforseo]
+ * @param {number} [o.maxRetries]         default 1
+ * @param {typeof fetch} [o.fetchImpl]
+ * @param {Date} [o.now]
+ * @param {string} [o.tz]
+ */
+export async function redline(o) {
+  const {
+    text,
+    apiKey,
+    model = DEFAULT_MODEL,
+    intent = '',
+    maxRetries = 1,
+    fetchImpl = globalThis.fetch,
+    now = new Date(),
+    tz,
+  } = o;
+  if (!text || !text.trim()) throw new Error('There is no text to redline.');
+
+  const voice = typeof o.voice === 'object' && o.voice?.rules ? o.voice : resolveVoice(o.voice);
+  const destination = typeof o.destination === 'object' && o.destination?.note ? o.destination : resolveDestination(o.destination);
+  const before = scan(text);
+
+  // What the user typed alongside the source counts as supplied by the user.
+  const support = [text, intent, ...(o.ground || [])].join('\n');
+
+  // Grounding (optional, never fatal).
+  let grounding = null;
+  if (o.ground?.length) {
+    const login = o.dataforseo?.login;
+    const password = o.dataforseo?.password;
+    if (!login || !password) {
+      grounding = { skipped: 'DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD are not set' };
+    } else {
+      grounding = await ground({
+        keywords: o.ground,
+        sourceText: text,
+        exclude: o.exclude || [],
+        login,
+        password,
+        fetchImpl,
+        now,
+      });
+    }
+  }
+
+  const system = buildSystemPrompt({ voice, destination, intent, grounding });
+  const messages = [{ role: 'user', content: buildUserMessage(text) }];
+
+  let reply = await callAnthropic({ apiKey, model, system, messages, fetchImpl });
+  let parsed = parseReply(reply.text);
+  let usage = { input: reply.usage.input, output: reply.usage.output };
+  let engine = reply.model;
+  let retries = 0;
+
+  const evaluate = (copy) => {
+    const after = scan(copy);
+    const facts = factScan(support, copy);
+    const problems = problemsWith({ after, facts, length: copy.length, limit: destination.limit });
+    return { after, facts, problems };
+  };
+
+  let result = evaluate(parsed.copy);
+  while (result.problems.length && retries < maxRetries) {
+    retries++;
+    messages.push({ role: 'assistant', content: reply.text });
+    messages.push({ role: 'user', content: buildRetryMessage(result.problems) });
+    reply = await callAnthropic({ apiKey, model, system, messages, fetchImpl });
+    parsed = parseReply(reply.text);
+    usage = { input: usage.input + reply.usage.input, output: usage.output + reply.usage.output };
+    engine = reply.model;
+    result = evaluate(parsed.copy);
+  }
+
+  const kept = keptFacts(support, parsed.copy);
+  const receiptText = makeReceipt({
+    now,
+    tz,
+    model: engine,
+    voice: voice.name,
+    destination: destination.name,
+    before,
+    after: result.after,
+    facts: result.facts,
+    kept,
+    grounding,
+    retries,
+    length: parsed.copy.length,
+    limit: destination.limit,
+  });
+  const redlineText = redlineSection({ before, after: result.after, kept, moves: parsed.moves, facts: result.facts });
+
+  return {
+    copy: parsed.copy,
+    redline: redlineText,
+    receipt: receiptText,
+    passed: result.problems.length === 0,
+    problems: result.problems,
+    report: { before, after: result.after, facts: result.facts, kept, grounding, retries, usage, model: engine, moves: parsed.moves },
+    /** The three parts in one block of markdown. */
+    output: formatOutput({ copy: parsed.copy, redline: redlineText, receipt: receiptText }),
+  };
+}
+
+export function formatOutput({ copy, redline, receipt }) {
+  return ['## Clean copy', '', copy, '', '## Redline', '', '```', redline, '```', '', '## Receipt', '', '```', receipt, '```', ''].join('\n');
+}
