@@ -48,6 +48,11 @@ test('figures with units, acronyms and gaps that hide a claim are caught', () =>
   clean('Cups.', 'Cups cost [PRICE] in [CITY].');
 });
 
+test('a weekday made plural is the same day', () => {
+  clean('We roast every Tuesday.', 'We roast on Tuesdays.');
+  flags('We roast every Tuesday.', 'We roast on Fridays.');
+});
+
 test('wrapped tells and dash entities are found', () => {
   assert.equal(scan('We did it in order\nto win on the cutting\nedge.').tellCount, 2);
   assert.equal(scan('Fast&mdash;cheap &ndash; good', { html: true }).dashes, 2);
