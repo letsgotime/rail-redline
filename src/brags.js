@@ -77,17 +77,21 @@ export function splitSentences(text) {
     (m) => m.replace(/\./g, '\u0001'),
   );
   const out = [];
-  const re = /[^.!?\n]+(?:[.!?]+(?=\s|$)|(?=\n)|$)/g;
-  for (const m of masked.matchAll(re)) {
-    const raw = m[0];
+  let start = 0;
+  const push = (end) => {
+    const raw = masked.slice(start, end);
     const trimmed = raw.trim();
-    if (!trimmed) continue;
-    const lead = raw.length - raw.trimStart().length;
-    out.push({
-      text: trimmed.replace(/\u0001/g, '.'),
-      index: m.index + lead,
-    });
+    if (trimmed) out.push({ text: trimmed.replace(/\u0001/g, '.'), index: start + raw.length - raw.trimStart().length });
+  };
+  // One pass: a sentence ends at a line break, or at . ! ? followed by space or the end.
+  for (const m of masked.matchAll(/[.!?]+|\n/g)) {
+    const after = m.index + m[0].length;
+    if (m[0] === '\n') push(m.index);
+    else if (after === masked.length || /\s/.test(masked[after])) push(after);
+    else continue;
+    start = after;
   }
+  push(masked.length);
   return out;
 }
 

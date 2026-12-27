@@ -2,16 +2,15 @@
 //   rail check    offline, free, CI friendly. Exit 1 on problems.
 //   rail redline  rewrite with your own Anthropic key, then scan the answer.
 
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs';
-import { join, extname } from 'node:path';
-import { scan } from './scan.js';
+import { readFileSync, readdirSync, statSync, lstatSync, writeFileSync, existsSync } from 'node:fs';
+import { join, extname, dirname } from 'node:path';
+import { scan, stripMarkup } from './scan.js';
 import { factScan, KIND_NOUN } from './factscan.js';
 import { redline } from './redline.js';
-import { DEFAULT_MODEL } from './anthropic.js';
 import { VOICE_NAMES } from './voices.js';
 import { DESTINATION_NAMES } from './destinations.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const HELP = `rail: an open source AI writing editor that removes AI tells and shows its work.
 
@@ -35,7 +34,7 @@ rail redline (needs ANTHROPIC_API_KEY)
     --intent "<text>"          what the copy should become, in your words
     --ground "kw one,kw two"   ground in DataForSEO search data (needs DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD)
     --exclude "kw one,kw two"  phrases to leave out of the target on purpose
-    --model <id>               default ${DEFAULT_MODEL}, or set RAIL_MODEL
+    --model <id>               default: the newest Claude Sonnet on your account, or set RAIL_MODEL
     --out <file>               write the three parts to a file
     --copy-only                print only the clean copy
     --json                     print the full result as JSON
@@ -75,7 +74,12 @@ function walk(dir, found = []) {
   for (const name of readdirSync(dir).sort()) {
     if (name.startsWith('.') || SKIP_DIRS.has(name)) continue;
     const p = join(dir, name);
-    const st = statSync(p);
+    let st = lstatSync(p);
+    // A linked folder is skipped (it can loop back on itself), and so is a link that points nowhere.
+    if (st.isSymbolicLink()) {
+      st = statSync(p, { throwIfNoEntry: false });
+      if (!st?.isFile()) continue;
+    }
     if (st.isDirectory()) walk(p, found);
     else if (TEXT_EXT.has(extname(name).toLowerCase())) found.push(p);
   }
@@ -105,7 +109,8 @@ function checkOne({ label, text, ext, source, flags }) {
   const markdown = ext === '.md' || ext === '.markdown' || ext === '.mdx';
   const html = ext === '.html' || ext === '.htm';
   const s = scan(text, { markdown, html, brags: !flags['skip-brags'] });
-  const facts = source !== null ? factScan(source, text) : null;
+  // Code, scripts and tags are not claims. Addresses stay in.
+  const facts = source !== null ? factScan(source, markdown || html ? stripMarkup(text, { markdown, html, links: false }) : text) : null;
   const problems = [];
   for (const h of s.tellHits) problems.push({ kind: 'tell', line: h.line, col: h.col, message: `${h.match} (${h.category})` });
   for (const h of s.bragHits) problems.push({ kind: 'brag', line: h.line, col: h.col, message: `${h.category}: "${h.match.slice(0, 60)}"` });
@@ -126,7 +131,14 @@ function stripHits(s) {
 
 async function runCheck({ positionals, flags, io }) {
   if (!positionals.length) throw new UsageError('rail check needs a file, a directory or - for stdin.');
-  const source = flags.source ? readText(flags.source, 'source') : null;
+  if (flags.source !== undefined && !flags.source) throw new UsageError('--source needs a file name, and got an empty value.');
+  let source = flags.source !== undefined ? readText(flags.source, 'source') : null;
+  if (source !== null) {
+    const ext = extname(flags.source).toLowerCase();
+    const markdown = ['.md', '.markdown', '.mdx'].includes(ext);
+    const html = ext === '.html' || ext === '.htm';
+    if (markdown || html) source = stripMarkup(source, { markdown, html, links: false });
+  }
   const files = expand(positionals);
   if (!files.length) throw new UsageError('No .md, .txt or .html files found there.');
   const results = [];
@@ -176,10 +188,13 @@ async function runRedline({ positionals, flags, io }) {
   const apiKey = io.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new UsageError('ANTHROPIC_API_KEY is not set. rail redline calls the Anthropic API with your own key.');
 
+  // Found before the run, not after it has been paid for.
+  if (flags.out !== undefined && (!flags.out || !existsSync(dirname(flags.out)))) throw new UsageError(`Cannot write --out ${flags.out}: that folder does not exist.`);
+
   const result = await redline({
     text,
     apiKey,
-    model: flags.model || io.env.RAIL_MODEL || DEFAULT_MODEL,
+    model: flags.model || io.env.RAIL_MODEL,
     voice: flags.voice || 'plain',
     destination: flags.destination || 'website',
     intent: flags.intent || '',
@@ -190,7 +205,13 @@ async function runRedline({ positionals, flags, io }) {
     now: io.now?.() ?? new Date(),
   });
 
-  if (flags.out) writeFileSync(flags.out, result.output);
+  if (flags.out) {
+    try {
+      writeFileSync(flags.out, result.output);
+    } catch (e) {
+      io.stderr.write(`rail: could not write ${flags.out} (${e.code}). The result follows.\n`);
+    }
+  }
   if (flags.json) io.stdout.write(JSON.stringify(result, null, 2) + '\n');
   else if (flags['copy-only']) io.stdout.write(result.copy + '\n');
   else io.stdout.write(result.output);

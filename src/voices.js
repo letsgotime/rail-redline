@@ -24,7 +24,7 @@ export const VOICE_NAMES = Object.keys(VOICES);
  */
 export function resolveVoice(value = 'plain', { read = readFileSync, exists = existsSync } = {}) {
   const key = String(value).toLowerCase();
-  if (VOICES[key]) return { name: key, rules: VOICES[key], custom: false };
+  if (Object.hasOwn(VOICES, key)) return { name: key, rules: VOICES[key], custom: false };
   if (exists(value)) {
     const body = String(read(value, 'utf8')).trim();
     if (!body) throw new Error(`Voice file is empty: ${value}`);

@@ -5,11 +5,11 @@ export const EM = '\u2014';
 export const EN = '\u2013';
 
 /** A fake Messages API response with the given text. */
-export function anthropicReply(text, { model = 'claude-sonnet-5-5', input = 100, output = 50 } = {}) {
+export function anthropicReply(text, { model = 'claude-sonnet-5-6', input = 100, output = 50, stop = 'end_turn' } = {}) {
   return {
     ok: true,
     status: 200,
-    json: async () => ({ model, content: [{ type: 'text', text }], usage: { input_tokens: input, output_tokens: output } }),
+    json: async () => ({ model, stop_reason: stop, content: [{ type: 'text', text }], usage: { input_tokens: input, output_tokens: output } }),
   };
 }
 
@@ -25,6 +25,8 @@ export function mockFetch(handlers) {
   const calls = [];
   const queue = Array.isArray(handlers) ? [...handlers] : null;
   const fn = async (url, init = {}) => {
+    // A queued mock answers the model list by itself, so the queue and `.calls` hold only the runs.
+    if (queue && String(url).includes('/v1/models')) return jsonResponse({ data: [{ id: 'claude-sonnet-5-6' }] });
     calls.push({ url: String(url), init, body: init.body ? JSON.parse(init.body) : null });
     if (queue) {
       const next = queue.shift();

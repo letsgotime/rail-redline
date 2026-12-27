@@ -126,7 +126,7 @@ What it understands:
 - Gaps like `[PRICE]` pass, and are listed on the receipt so you can fill them.
 - Text you type in `--intent` or `--ground` counts as supplied by you.
 
-What it does not do: judge whether a claim is true, catch an invented fact that has no number, date or name in it, or flag a lone capitalized word at the start of a sentence, which is grammar and not evidence.
+What it does not do: judge whether a claim is true, catch an invented fact that has no number, date or name in it, flag a lone capitalized word at the start of a sentence (which is grammar and not evidence), or check a spelled number under ten such as `nine`. It matches words, not meaning, so a number moved from one thing to another can pass. Read the diff.
 
 ## Grounding with DataForSEO (optional)
 
@@ -198,7 +198,7 @@ r.passed;    // true when the copy cleared its own scan
 
 **What does a run cost?** You pay Anthropic for the request, or two requests when the retry runs, and DataForSEO for any grounding calls. The tool sets no prices and adds no fees.
 
-**Which model does it use?** `claude-sonnet-5-5` by default. Set `RAIL_MODEL` or pass `--model` to use another.
+**Which model does it use?** The newest Claude Sonnet on your account, read from the Anthropic model list at the start of a run, so a new release needs no update here. Set `RAIL_MODEL` or pass `--model` to hold it on one. The receipt names the model that answered.
 
 **Why no dependencies?** The whole tool is plain JavaScript over `fetch`. The source is all there is to audit, and nothing can break on install.
 

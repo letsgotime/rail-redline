@@ -24,7 +24,7 @@ test('calls the Messages API with the key, version header and default model', as
   assert.equal(c.url, 'https://api.anthropic.com/v1/messages');
   assert.equal(c.init.headers['x-api-key'], 'sk-test-not-real');
   assert.equal(c.init.headers['anthropic-version'], '2023-06-01');
-  assert.equal(c.body.model, 'claude-sonnet-5-5');
+  assert.equal(c.body.model, 'claude-sonnet-5-6');
   assert.match(c.body.system, /RULE ZERO/);
   assert.match(c.body.messages[0].content, /Larkspur/);
 });
@@ -104,7 +104,7 @@ test('the receipt carries the tier, before and after counts and a clean fact sca
   const f = mockFetch([modelReply(GOOD)]);
   const r = await redline({ ...base, fetchImpl: f });
   assert.match(r.receipt, /TIER: Local CLI/);
-  assert.match(r.receipt, /ENGINE: Claude \(claude-sonnet-5-5\)/);
+  assert.match(r.receipt, /ENGINE: Claude \(claude-sonnet-5-6\)/);
   assert.match(r.receipt, /TELLS: 4 → 0/);
   assert.match(r.receipt, /FACT SCAN: CLEAN/);
   assert.match(r.receipt, /CLAIMS KEPT INTACT: 5 of 5/);
@@ -168,7 +168,7 @@ test('grounding adds the target phrase to the prompt and a dated block to the re
     return modelReply(GOOD);
   });
   const r = await redline({ ...base, ground: ['fresh roasted coffee', 'coffee subscription', 'nobody searches this'], dataforseo: dfs, fetchImpl: f });
-  const modelCall = f.calls.find((c) => c.url.includes('anthropic'));
+  const modelCall = f.calls.find((c) => c.url.includes('/v1/messages'));
   assert.match(modelCall.body.system, /rank for: "fresh roasted coffee"/);
   assert.match(modelCall.body.system, /coffee gift ideas/);
   assert.match(r.receipt, /DATAFORSEO \(United States · en, pulled 2026-12-20\)/);
@@ -183,7 +183,7 @@ test('a grounding error is stated on the receipt and the rewrite continues', asy
   const r = await redline({ ...base, ground: ['fresh roasted coffee'], dataforseo: dfs, fetchImpl: f });
   assert.equal(r.passed, true);
   assert.match(r.receipt, /DATAFORSEO: UNAVAILABLE \(status 401.*\), REWRITE RAN UNGROUNDED/);
-  assert.equal(f.calls.filter((c) => c.url.includes('anthropic')).length, 1);
+  assert.equal(f.calls.filter((c) => c.url.includes('/v1/messages')).length, 1);
 });
 
 test('missing DataForSEO credentials skip grounding without a DataForSEO call', async () => {

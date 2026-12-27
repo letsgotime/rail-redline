@@ -92,7 +92,8 @@ const RAW = [
 export const TELLS = RAW.map(([label, source, category]) => ({
   label,
   category,
-  regex: new RegExp(`(?<![\\w-])(?:${source})(?![\\w-])`, 'gi'),
+  // Any run of space matches, so a phrase split by a hard wrap is still found.
+  regex: new RegExp(`(?<![\\w-])(?:${source.replaceAll('[- ]', '[-\\s]').replaceAll(' ', '\\s+')})(?![\\w-])`, 'gi'),
 }));
 
 export const TELL_CATEGORIES = ['intensifier', 'corporate slop', 'ai-era', 'hedge'];
