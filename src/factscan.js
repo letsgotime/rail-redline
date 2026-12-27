@@ -328,7 +328,8 @@ function isSupported(fact, sup) {
     case 'url':
       return sup.urls.has(fact.key) || new RegExp(`${escapeRe(fact.key)}(?![a-z0-9-]|\\.[a-z])`).test(sup.lower);
     case 'name': {
-      const name = escapeRe(fact.key.replace(/\s+/g, ' '));
+      // "Tuesdays" is the Tuesday the draft named.
+      const name = escapeRe(fact.key.replace(/\s+/g, ' ').replace(/days$/, 'day'));
       return new RegExp(`(?<![\\p{L}\\p{N}])${name}(?:e?s)?(?![\\p{L}\\p{N}])`, 'u').test(sup.lower);
     }
     default:
