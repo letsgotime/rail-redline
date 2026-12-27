@@ -6,6 +6,8 @@
 
 RAIL Redline is a command line tool and a library that edits copy written by a model or a committee. It cuts the words that make a reader suspect a machine wrote the page, keeps every number, price, date and name you gave it, and refuses to add new ones. Every run ends with a receipt, so the edit can be checked months later. Use it to humanize AI text before it ships, to hold a folder of docs to one standard in CI, or to rewrite a page in a voice you define.
 
+The rewrite runs on [Claude](https://claude.com), the AI model made by Anthropic. The offline `check` needs no model. Paddock20 is not affiliated with or endorsed by Anthropic.
+
 ## Quick start in 60 seconds
 
 You need Node 18 or newer. Nothing else to install.
