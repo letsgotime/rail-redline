@@ -7,7 +7,8 @@ import { factScan, keptFacts, KIND_NOUN } from './factscan.js';
 import { resolveVoice } from './voices.js';
 import { resolveDestination } from './destinations.js';
 import { buildSystemPrompt, buildUserMessage, buildRetryMessage, parseReply } from './prompt.js';
-import { callAnthropic, DEFAULT_MODEL } from './anthropic.js';
+import { callAnthropic } from './anthropic.js';
+import { resolveModel } from './models.js';
 import { ground } from './grounding.js';
 import { receipt as makeReceipt, redlineSection } from './receipt.js';
 
@@ -32,7 +33,7 @@ export function problemsWith({ after, facts, length, limit }) {
  * @param {object} o
  * @param {string} o.text                 the original copy
  * @param {string} [o.apiKey]             Anthropic key (the CLI passes ANTHROPIC_API_KEY)
- * @param {string} [o.model]              default claude-sonnet-5-5
+ * @param {string} [o.model]              default: the newest Claude Sonnet on your account
  * @param {string} [o.voice]              plain | warm | technical | authoritative | path to a voice file
  * @param {string} [o.destination]        website | document | linkedin | instagram | email | x | meta
  * @param {string} [o.intent]
@@ -48,7 +49,6 @@ export async function redline(o) {
   const {
     text,
     apiKey,
-    model = DEFAULT_MODEL,
     intent = '',
     maxRetries = 1,
     fetchImpl = globalThis.fetch,
@@ -86,8 +86,11 @@ export async function redline(o) {
 
   const system = buildSystemPrompt({ voice, destination, intent, grounding });
   const messages = [{ role: 'user', content: buildUserMessage(text) }];
+  const model = o.model || (apiKey ? await resolveModel({ apiKey, fetchImpl }) : undefined);
+  // Room for the rewrite plus the thinking newer models do, which counts against the same limit.
+  const maxTokens = Math.min(32_000, Math.ceil(text.length / 2) + 8_000);
 
-  let reply = await callAnthropic({ apiKey, model, system, messages, fetchImpl });
+  let reply = await callAnthropic({ apiKey, model, system, messages, maxTokens, fetchImpl });
   let parsed = parseReply(reply.text);
   let usage = { input: reply.usage.input, output: reply.usage.output };
   let engine = reply.model;
@@ -105,7 +108,7 @@ export async function redline(o) {
     retries++;
     messages.push({ role: 'assistant', content: reply.text });
     messages.push({ role: 'user', content: buildRetryMessage(result.problems) });
-    reply = await callAnthropic({ apiKey, model, system, messages, fetchImpl });
+    reply = await callAnthropic({ apiKey, model, system, messages, maxTokens, fetchImpl });
     parsed = parseReply(reply.text);
     usage = { input: usage.input + reply.usage.input, output: usage.output + reply.usage.output };
     engine = reply.model;

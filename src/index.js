@@ -8,4 +8,5 @@ export { VOICES, VOICE_NAMES, resolveVoice } from './voices.js';
 export { DESTINATIONS, DESTINATION_NAMES, resolveDestination } from './destinations.js';
 export { ground, score } from './grounding.js';
 export { callAnthropic, DEFAULT_MODEL, RailError } from './anthropic.js';
+export { resolveModel, newestSonnet } from './models.js';
 export { buildSystemPrompt, parseReply } from './prompt.js';

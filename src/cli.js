@@ -7,11 +7,10 @@ import { join, extname } from 'node:path';
 import { scan } from './scan.js';
 import { factScan, KIND_NOUN } from './factscan.js';
 import { redline } from './redline.js';
-import { DEFAULT_MODEL } from './anthropic.js';
 import { VOICE_NAMES } from './voices.js';
 import { DESTINATION_NAMES } from './destinations.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const HELP = `rail: an open source AI writing editor that removes AI tells and shows its work.
 
@@ -35,7 +34,7 @@ rail redline (needs ANTHROPIC_API_KEY)
     --intent "<text>"          what the copy should become, in your words
     --ground "kw one,kw two"   ground in DataForSEO search data (needs DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD)
     --exclude "kw one,kw two"  phrases to leave out of the target on purpose
-    --model <id>               default ${DEFAULT_MODEL}, or set RAIL_MODEL
+    --model <id>               default: the newest Claude Sonnet on your account, or set RAIL_MODEL
     --out <file>               write the three parts to a file
     --copy-only                print only the clean copy
     --json                     print the full result as JSON
@@ -179,7 +178,7 @@ async function runRedline({ positionals, flags, io }) {
   const result = await redline({
     text,
     apiKey,
-    model: flags.model || io.env.RAIL_MODEL || DEFAULT_MODEL,
+    model: flags.model || io.env.RAIL_MODEL,
     voice: flags.voice || 'plain',
     destination: flags.destination || 'website',
     intent: flags.intent || '',

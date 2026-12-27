@@ -134,7 +134,7 @@ test('flags: unknown options and commands exit 2', async () => {
 
 test('help and version exit 0, bare rail exits 2', async () => {
   assert.equal((await run(['--help'])).code, 0);
-  assert.equal((await run(['--version'])).out.trim(), '1.0.0');
+  assert.equal((await run(['--version'])).out.trim(), '1.1.0');
   assert.equal((await run([])).code, 2);
 });
 

@@ -2,7 +2,9 @@
 // The key comes from the caller (the CLI reads ANTHROPIC_API_KEY). It is never
 // logged, never written to a file and never included in an error message.
 
-export const DEFAULT_MODEL = 'claude-sonnet-5-5';
+import { DEFAULT_MODEL } from './models.js';
+export { DEFAULT_MODEL };
+
 const ENDPOINT = 'https://api.anthropic.com/v1/messages';
 const API_VERSION = '2023-06-01';
 
@@ -33,10 +35,10 @@ export async function callAnthropic({
   model = DEFAULT_MODEL,
   system,
   messages,
-  maxTokens = 2000,
+  maxTokens = 8000,
   fetchImpl = globalThis.fetch,
   endpoint = ENDPOINT,
-  timeoutMs = 120_000,
+  timeoutMs = 600_000,
 }) {
   if (!apiKey) throw new RailError('ANTHROPIC_API_KEY is not set.', { code: 'no_key' });
   if (typeof fetchImpl !== 'function') throw new RailError('No fetch available. Use Node 18 or newer.', { code: 'no_fetch' });
@@ -69,6 +71,9 @@ export async function callAnthropic({
     const detail = body?.error?.message ? `: ${String(body.error.message).split(apiKey).join('[key]')}` : '';
     throw new RailError(`The Anthropic API answered ${res.status}${detail}`, { status: res.status, code: body?.error?.type });
   }
+  // An unfinished answer must never pass for a rewrite.
+  if (body?.stop_reason === 'max_tokens') throw new RailError('The answer was cut off before it finished. Split the text into shorter files and run each one.', { code: 'cut_off' });
+  if (body?.stop_reason === 'refusal') throw new RailError('The model declined this text. Nothing was rewritten.', { code: 'refusal' });
   const text = (body?.content || [])
     .filter((b) => b.type === 'text')
     .map((b) => b.text)
