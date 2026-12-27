@@ -88,8 +88,12 @@ test('Title Case headings are not read as invented names', () => {
   assert.equal(factScan('We roast coffee.', 'Our Coffee Subscription\n\nWe roast coffee.').ok, true);
 });
 
-test('acronyms and months are not names', () => {
-  assert.equal(factScan('Light roast.', 'Light roast, shipped with USPS in March.').ok, true);
+test('months and all-capital heading lines are not names', () => {
+  assert.equal(factScan('Light roast.', 'FRESH THIS WEEK\n\nLight roast, shipped in March.').ok, true);
+});
+
+test('an invented acronym is a claim', () => {
+  assert.deepEqual(kinds('Light roast.', 'Light roast, shipped with USPS.'), ['name:USPS']);
 });
 
 test('web addresses and emails need support', () => {

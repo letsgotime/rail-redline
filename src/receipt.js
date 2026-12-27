@@ -139,7 +139,7 @@ export function redlineSection({ before, after, kept, moves = [], facts }) {
   lines.push(`Tells cut (${tells.cutTotal}): ${tells.cut.length ? list(tells.cut) : 'none found'}`);
   lines.push(`Brags cut (${brags.cutTotal}): ${brags.cut.length ? list(brags.cut) : 'none found'}`);
   lines.push(`Dashes removed: ${before.dashes - after.dashes > 0 ? before.dashes - after.dashes : 0}`);
-  if (kept) lines.push(`Claims kept (${kept.kept} of ${kept.total}): ${kept.total ? 'identical to the original' : 'the original states none'}`);
+  if (kept) lines.push(`Claims kept (${kept.kept} of ${kept.total}): ${!kept.total ? 'the original states none' : kept.kept === kept.total ? 'identical to the original' : 'some were not carried over'}`);
   if (kept?.dropped.length) lines.push(`Not carried over: ${kept.dropped.join(', ')}`);
   if (facts?.gaps.length) lines.push(`Gaps left for you: ${[...new Set(facts.gaps)].join(' ')}`);
   for (const m of moves) lines.push(`Move: ${m}`);

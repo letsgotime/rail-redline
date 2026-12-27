@@ -7,7 +7,7 @@ import { factScan, keptFacts, KIND_NOUN } from './factscan.js';
 import { resolveVoice } from './voices.js';
 import { resolveDestination } from './destinations.js';
 import { buildSystemPrompt, buildUserMessage, buildRetryMessage, parseReply } from './prompt.js';
-import { callAnthropic } from './anthropic.js';
+import { callAnthropic, RailError } from './anthropic.js';
 import { resolveModel } from './models.js';
 import { ground } from './grounding.js';
 import { receipt as makeReceipt, redlineSection } from './receipt.js';
@@ -59,7 +59,7 @@ export async function redline(o) {
 
   const voice = typeof o.voice === 'object' && o.voice?.rules ? o.voice : resolveVoice(o.voice);
   const destination = typeof o.destination === 'object' && o.destination?.note ? o.destination : resolveDestination(o.destination);
-  const before = scan(text);
+  const before = scan(text, { markdown: true });
 
   // What the user typed alongside the source counts as supplied by the user.
   const support = [text, intent, ...(o.ground || [])].join('\n');
@@ -97,9 +97,10 @@ export async function redline(o) {
   let retries = 0;
 
   const evaluate = (copy) => {
-    const after = scan(copy);
+    const after = scan(copy, { markdown: true });
     const facts = factScan(support, copy);
     const problems = problemsWith({ after, facts, length: copy.length, limit: destination.limit });
+    if (!copy.trim()) problems.push('The answer holds no copy.');
     return { after, facts, problems };
   };
 
@@ -115,7 +116,10 @@ export async function redline(o) {
     result = evaluate(parsed.copy);
   }
 
-  const kept = keptFacts(support, parsed.copy);
+  if (!parsed.copy.trim()) throw new RailError('The model returned no copy. Nothing was rewritten.', { code: 'empty' });
+
+  // Only the draft's own claims count here, not what was typed beside it.
+  const kept = keptFacts(text, parsed.copy);
   const receiptText = makeReceipt({
     now,
     tz,

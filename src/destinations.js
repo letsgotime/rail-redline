@@ -41,7 +41,7 @@ export const DESTINATION_NAMES = Object.keys(DESTINATIONS);
 
 export function resolveDestination(value = 'website') {
   const key = String(value).toLowerCase();
-  if (!DESTINATIONS[key]) {
+  if (!Object.hasOwn(DESTINATIONS, key)) {
     throw new Error(`Unknown destination "${value}". Use one of ${DESTINATION_NAMES.join(', ')}.`);
   }
   return { name: key, ...DESTINATIONS[key] };

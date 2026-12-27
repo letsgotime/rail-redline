@@ -126,7 +126,7 @@ What it understands:
 - Gaps like `[PRICE]` pass, and are listed on the receipt so you can fill them.
 - Text you type in `--intent` or `--ground` counts as supplied by you.
 
-What it does not do: judge whether a claim is true, catch an invented fact that has no number, date or name in it, or flag a lone capitalized word at the start of a sentence, which is grammar and not evidence.
+What it does not do: judge whether a claim is true, catch an invented fact that has no number, date or name in it, flag a lone capitalized word at the start of a sentence (which is grammar and not evidence), or check a spelled number under ten such as `nine`. It matches words, not meaning, so a number moved from one thing to another can pass. Read the diff.
 
 ## Grounding with DataForSEO (optional)
 

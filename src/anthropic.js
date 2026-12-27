@@ -41,6 +41,9 @@ export async function callAnthropic({
   timeoutMs = 600_000,
 }) {
   if (!apiKey) throw new RailError('ANTHROPIC_API_KEY is not set.', { code: 'no_key' });
+  // A key with a line break or a space would be echoed back by fetch in its own error.
+  const key = String(apiKey).trim();
+  if (!/^[\x21-\x7e]+$/.test(key)) throw new RailError('ANTHROPIC_API_KEY is not a valid key: it holds spaces, line breaks or other characters. Set it again.', { code: 'bad_key' });
   if (typeof fetchImpl !== 'function') throw new RailError('No fetch available. Use Node 18 or newer.', { code: 'no_fetch' });
 
   let res;
@@ -49,14 +52,14 @@ export async function callAnthropic({
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-api-key': apiKey,
+        'x-api-key': key,
         'anthropic-version': API_VERSION,
       },
       body: JSON.stringify({ model, max_tokens: maxTokens, system, messages }),
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
-    throw new RailError(`Could not reach the Anthropic API: ${e?.name === 'TimeoutError' ? 'request timed out' : e?.message || 'network error'}`, {
+    throw new RailError(`Could not reach the Anthropic API: ${e?.name === 'TimeoutError' ? 'request timed out' : String(e?.message || 'network error').split(key).join('[key]')}`, {
       code: 'network',
     });
   }
@@ -68,7 +71,7 @@ export async function callAnthropic({
     /* handled below */
   }
   if (!res.ok) {
-    const detail = body?.error?.message ? `: ${String(body.error.message).split(apiKey).join('[key]')}` : '';
+    const detail = body?.error?.message ? `: ${String(body.error.message).split(key).join('[key]')}` : '';
     throw new RailError(`The Anthropic API answered ${res.status}${detail}`, { status: res.status, code: body?.error?.type });
   }
   // An unfinished answer must never pass for a rewrite.

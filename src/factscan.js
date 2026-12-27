@@ -22,7 +22,7 @@ const ONES = {
   seventeen: 17, eighteen: 18, nineteen: 19,
 };
 const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
-const SCALES = { hundred: 100, thousand: 1000, million: 1_000_000 };
+const SCALES = { hundred: 100, thousand: 1000, million: 1_000_000, billion: 1_000_000_000 };
 const NUM_WORD = [...Object.keys(ONES), ...Object.keys(TENS), ...Object.keys(SCALES)].join('|');
 const WORD_NUMBER_RE = new RegExp(`\\b(?:${NUM_WORD})(?:(?:[\\s-]+(?:and[\\s]+)?)(?:${NUM_WORD}))*\\b`, 'gi');
 
@@ -36,7 +36,7 @@ export function wordsToNumber(phrase) {
     if (p in ONES) current += ONES[p];
     else if (p in TENS) current += TENS[p];
     else if (p === 'hundred') current = (current || 1) * 100;
-    else if (p === 'thousand' || p === 'million') {
+    else if (p === 'thousand' || p === 'million' || p === 'billion') {
       total += (current || 1) * SCALES[p];
       current = 0;
     } else return null;
@@ -56,6 +56,16 @@ const NOT_NAMES = new Set([
 
 const NUM = '[0-9]+(?:,[0-9]{3})*(?:\\.[0-9]+)?';
 const DIGIT_RE = new RegExp(NUM, 'g');
+const SCALED_RE = new RegExp(`(${NUM})\\s?(thousand|million|billion)\\b`, 'gi');
+/** "10k", "5x", "400ml", "100GB": a figure with its unit stuck or spaced onto it. */
+const UNIT_RE = new RegExp(`\\b(${NUM})([A-Za-z]{1,3})\\b`, 'g');
+const SPACED_UNIT_RE = new RegExp(`(${NUM})\\s?([A-Za-z]{1,3})\\b`, 'g');
+const ORDINAL = /^(?:st|nd|rd|th)$/i;
+/** A bare figure in the source can back a price only when the words around it say it is money. */
+const MONEY_BEFORE = /(?:price|cost|total|fee|rate|pay|paid|usd|budget)s?\b[^.!?\n\d]{0,20}$/i;
+const MONEY_AFTER = /^\s?(?:dollars?|bucks|usd)\b/i;
+/** All capitals that are not a claim. */
+const PLAIN_CAPS = new Set(['SUBJECT', 'OK', 'AM', 'PM', 'FAQ', 'CTA']);
 
 /** "$1,496.99" and "1496.99" and "1,496.990" all compare equal. */
 export function normalizeNumber(s) {
@@ -144,6 +154,15 @@ export function extractFacts(text) {
     add('percent', m[0].trim(), m.index, normalizeNumber(m[0]));
   }
 
+  for (const m of text.matchAll(SCALED_RE)) {
+    if (!free(m.index, m[0].length)) continue;
+    add('number', m[0], m.index, `${normalizeNumber(m[1])} ${m[2].toLowerCase()}`);
+  }
+  for (const m of text.matchAll(UNIT_RE)) {
+    if (ORDINAL.test(m[2]) || !free(m.index, m[0].length)) continue;
+    add('number', m[0], m.index, normalizeNumber(m[1]) + m[2].toLowerCase());
+  }
+
   // Spelled-out quantities: "four hundred", "twelve", "twenty-five". Single words
   // below ten are ordinary prose ("one reason", "three steps") and stay unflagged.
   for (const m of text.matchAll(WORD_NUMBER_RE)) {
@@ -161,8 +180,14 @@ export function extractFacts(text) {
     add('number', m[0], m.index, normalizeNumber(raw));
   }
 
+  // Acronyms are claims too ("FDA approved"). A line set wholly in capitals is a heading.
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_])\p{Lu}{2,6}(?![\p{L}\p{N}_])/gu)) {
+    if (PLAIN_CAPS.has(m[0]) || !free(m.index, m[0].length) || !/\p{Ll}/u.test(lineAt(text, m.index))) continue;
+    add('name', m[0], m.index, m[0].toLowerCase());
+  }
+
   // Proper nouns: a capitalized word or run of up to three, not a grammar capital.
-  for (const m of text.matchAll(/\b[A-Z][a-zA-Z]{2,}(?:\s+[A-Z][a-zA-Z]{2,}){0,2}\b/g)) {
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_])\p{Lu}\p{L}{2,}(?:\s+\p{Lu}\p{L}{2,}){0,2}(?![\p{L}\p{N}_])/gu)) {
     if (!free(m.index, m[0].length)) continue;
     const name = m[0];
     const words = name.toLowerCase().split(/\s+/);
@@ -171,9 +196,11 @@ export function extractFacts(text) {
     const startsSentence = isSentenceStart(text, m.index);
     // A lone capital at the start of a sentence is grammar, not evidence. A run of
     // two or more capitalized words there is a name ("Acme Corp ships...").
-    if (startsSentence && words.length < 2) continue;
+    // After a colon, a lone capital that ends the sentence is a value ("Home base: Nashville.").
+    const afterColon = /:\s*$/.test(text.slice(Math.max(0, m.index - 10), m.index)) && /^\s*(?:[.!?]|$)/.test(text.slice(m.index + name.length, m.index + name.length + 4));
+    if (startsSentence && words.length < 2 && !afterColon) continue;
     if (startsSentence && looksLikeHeading(text, m.index)) continue;
-    const trimmed = trimLeadingGrammar(name, startsSentence);
+    const trimmed = trimLeadingGrammar(name, startsSentence && !afterColon);
     if (!trimmed) continue;
     facts.push({ kind: 'name', value: trimmed.name, index: m.index + trimmed.offset, key: trimmed.name.toLowerCase() });
   }
@@ -197,9 +224,20 @@ function looksLikeHeading(text, index) {
   return line.split(/\s+/).length <= 10 && !/[.!?]["')\]]?$/.test(line) && !/[.!?]\s/.test(line);
 }
 
+function lineAt(text, index) {
+  const start = text.lastIndexOf('\n', index - 1) + 1;
+  const end = text.indexOf('\n', index);
+  return text.slice(start, end === -1 ? text.length : end);
+}
+
 function isSentenceStart(text, index) {
-  const before = text.slice(0, index);
-  if (/^[\s>#*\-\u2022]*$/.test(before)) return true;
+  // Only the last few characters matter, and reading the whole prefix each time is slow on long files.
+  const from = Math.max(0, index - 80);
+  const before = text.slice(from, index);
+  if (from === 0 && /^[\s>#*\-\u2022]*$/.test(before)) return true;
+  // A hard-wrapped line carries on the sentence above it.
+  // Only when the line above plainly is unfinished, so a list of short lines is left alone.
+  if (/(?:,|\b(?:a|an|and|at|by|for|from|in|near|of|on|or|our|the|to|with)|[^\n]{60}\p{Ll})[ \t]*\r?\n[ \t]*$/u.test(before)) return false;
   if (/\n[\s>#*\-\u2022]*$/.test(before)) return true;
   return /[.!?:]["')\]]?\s+$/.test(before);
 }
@@ -216,7 +254,8 @@ function trimLeadingGrammar(name, startsSentence) {
       i++;
       continue;
     }
-    if (NOT_NAMES.has(w.toLowerCase())) {
+    // "New York" keeps its first word.
+    if (NOT_NAMES.has(w.toLowerCase()) && !(w === 'New' && parts.length > i + 2)) {
       offset += w.length;
       i++;
       continue;
@@ -240,6 +279,10 @@ export function supportOf(source) {
   const moneyKeys = new Set();
   const dates = new Set();
   const times = new Set();
+  const bareTimes = new Set();
+  const bases = new Set();
+  const percents = new Set();
+  const units = new Set();
   const urls = new Set();
 
   for (const m of source.matchAll(DIGIT_RE)) nums.add(normalizeNumber(m[0]));
@@ -247,44 +290,54 @@ export function supportOf(source) {
     const n = wordsToNumber(m[0]);
     if (n !== null) nums.add(String(n));
   }
+  for (const m of source.matchAll(SCALED_RE)) nums.add(`${normalizeNumber(m[1])} ${m[2].toLowerCase()}`);
+  for (const m of source.matchAll(SPACED_UNIT_RE)) units.add(normalizeNumber(m[1]) + m[2].toLowerCase());
+  for (const m of source.matchAll(DIGIT_RE)) {
+    const near = MONEY_BEFORE.test(source.slice(Math.max(0, m.index - 40), m.index)) || MONEY_AFTER.test(source.slice(m.index + m[0].length, m.index + m[0].length + 10));
+    if (near) moneyKeys.add(normalizeNumber(m[0]));
+  }
   for (const f of extractFacts(source)) {
     if (f.kind === 'date') dates.add(f.key);
     if (f.kind === 'time') {
       times.add(f.key);
-      times.add(f.alt);
+      bases.add(f.alt);
+      if (f.key === f.alt) bareTimes.add(f.alt);
     }
     if (f.kind === 'url') urls.add(f.key);
     if (f.kind === 'money') moneyKeys.add(f.key);
+    if (f.kind === 'percent') percents.add(f.key);
   }
-  return { lower, nums, moneyKeys, dates, times, urls };
+  return { lower: lower.replace(/\s+/g, ' '), nums, moneyKeys, percents, units, dates, times, bareTimes, bases, urls };
 }
+
+const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function isSupported(fact, sup) {
   switch (fact.kind) {
-    case 'money': {
-      if (sup.moneyKeys.has(fact.key)) return true;
-      // "$1.5 million" in the output against "1,500,000" in the source is not
-      // something this scan tries to prove. It matches the plain digits only.
-      return sup.nums.has(fact.key.split(' ')[0]) && !fact.key.includes(' ');
-    }
+    case 'money':
+      return sup.moneyKeys.has(fact.key);
     case 'percent':
+      return sup.percents.has(fact.key);
     case 'number':
-      return sup.nums.has(fact.key);
+      return sup.nums.has(fact.key) || sup.units.has(fact.key);
     case 'date':
       return sup.dates.has(fact.key);
     case 'time':
-      return sup.times.has(fact.key) || sup.times.has(fact.alt);
+      // With am or pm it must match, or the source must have given none. Without, any time at that hour will do.
+      return fact.key === fact.alt ? sup.bases.has(fact.alt) : sup.times.has(fact.key) || sup.bareTimes.has(fact.alt);
     case 'url':
-      return sup.urls.has(fact.key) || sup.lower.includes(fact.key);
-    case 'name':
-      return sup.lower.includes(fact.key);
+      return sup.urls.has(fact.key) || new RegExp(`${escapeRe(fact.key)}(?![a-z0-9-]|\\.[a-z])`).test(sup.lower);
+    case 'name': {
+      const name = escapeRe(fact.key.replace(/\s+/g, ' '));
+      return new RegExp(`(?<![\\p{L}\\p{N}])${name}(?:e?s)?(?![\\p{L}\\p{N}])`, 'u').test(sup.lower);
+    }
     default:
       return false;
   }
 }
 
 /** Bracketed gaps like [PRICE] are the sanctioned way to leave a hole. */
-export const GAP_RE = /\[[A-Z][A-Z0-9 _/-]{1,40}\]/g;
+export const GAP_RE = /\[[A-Z]+(?:[ _/-][A-Z]+){0,2}(?: \d)?\]/g;
 
 function blankGaps(text) {
   return text.replace(GAP_RE, (m) => ' '.repeat(m.length));
