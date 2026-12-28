@@ -1,6 +1,8 @@
 # RAIL Redline: an open source AI writing editor that removes AI tells and shows its work
 
-<p align="center"><img src="docs/images/hero.png" alt="The rail check command listing AI tells found in a paragraph, with a count and exit code 1" width="100%"></p>
+<p align="center"><img src="docs/social-preview.png" alt="RAIL Redline, free and open source. An illustrative edit cuts a 14 word sentence to 6 words and takes 3 tells to none." width="100%"></p>
+
+**Free and open source.** Run it on your own machine with your own key, or try the hosted version in a browser: [paddock20.com/rail/redline](https://paddock20.com/rail/redline).
 
 [![test](https://github.com/letsgotime/rail-redline/actions/workflows/test.yml/badge.svg)](https://github.com/letsgotime/rail-redline/actions/workflows/test.yml) ![license MIT](https://img.shields.io/badge/license-MIT-F6A62B) ![dependencies 0](https://img.shields.io/badge/dependencies-0-F04E1A) ![node 18+](https://img.shields.io/badge/node-18%2B-9AA0AA)
 
@@ -17,6 +19,8 @@ Check a file. This is offline and free, and it exits 1 when it finds a problem:
 ```
 npx github:letsgotime/rail-redline check page.md
 ```
+
+<p align="center"><img src="docs/images/hero.png" alt="The rail check command listing AI tells found in a paragraph, with a count and exit code 1" width="100%"></p>
 
 Rewrite a file with your own Anthropic key:
 
