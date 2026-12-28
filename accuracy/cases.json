@@ -1,0 +1,230 @@
+[
+ {
+  "group": "Prices",
+  "expect": "flag",
+  "draft": "Bags are $14.50.",
+  "rewrite": "Bags are $15.50."
+ },
+ {
+  "group": "Prices",
+  "expect": "flag",
+  "draft": "We have 30 staff.",
+  "rewrite": "Plans start at $30."
+ },
+ {
+  "group": "Prices",
+  "expect": "pass",
+  "draft": "Setup costs $1,200.",
+  "rewrite": "Setup is $1200."
+ },
+ {
+  "group": "Prices",
+  "expect": "flag",
+  "draft": "Call us for a quote.",
+  "rewrite": "Quotes start at $99."
+ },
+ {
+  "group": "Prices",
+  "expect": "flag",
+  "draft": "The kit is $40.",
+  "rewrite": "The kit is €40."
+ },
+ {
+  "group": "Prices",
+  "expect": "flag",
+  "draft": "Coffee is $14. Tea is $9.",
+  "rewrite": "Coffee is $9. Tea is $14."
+ },
+ {
+  "group": "Percentages",
+  "expect": "flag",
+  "draft": "We have 2 roasters and 30 staff.",
+  "rewrite": "Save 30% today."
+ },
+ {
+  "group": "Percentages",
+  "expect": "pass",
+  "draft": "Members save 10 percent.",
+  "rewrite": "Members save 10%."
+ },
+ {
+  "group": "Percentages",
+  "expect": "flag",
+  "draft": "Members save 10%.",
+  "rewrite": "Members save 15%."
+ },
+ {
+  "group": "Numbers",
+  "expect": "flag",
+  "draft": "We sit on a small ranch.",
+  "rewrite": "We sit on 400 acres."
+ },
+ {
+  "group": "Numbers",
+  "expect": "flag",
+  "draft": "We sit on a small ranch.",
+  "rewrite": "We sit on four hundred acres."
+ },
+ {
+  "group": "Numbers",
+  "expect": "pass",
+  "draft": "We run twelve trucks.",
+  "rewrite": "We run 12 trucks."
+ },
+ {
+  "group": "Numbers",
+  "expect": "flag",
+  "draft": "We sell cups.",
+  "rewrite": "Trusted by 10k people."
+ },
+ {
+  "group": "Numbers",
+  "expect": "flag",
+  "draft": "We sell cups.",
+  "rewrite": "Trusted for three decades."
+ },
+ {
+  "group": "Numbers",
+  "expect": "flag",
+  "draft": "The bag holds 12 ounces.",
+  "rewrite": "The bag holds 12 pounds."
+ },
+ {
+  "group": "Numbers",
+  "expect": "pass",
+  "draft": "Cups hold 400 ml.",
+  "rewrite": "Cups hold 400ml."
+ },
+ {
+  "group": "Dates and times",
+  "expect": "flag",
+  "draft": "Open 8:00 AM to 5:00 PM.",
+  "rewrite": "Open 8:00 PM to 5:00 AM."
+ },
+ {
+  "group": "Dates and times",
+  "expect": "pass",
+  "draft": "Open 8 am to 5 pm.",
+  "rewrite": "Open 8:00 AM to 5:00 PM."
+ },
+ {
+  "group": "Dates and times",
+  "expect": "flag",
+  "draft": "Entries close soon.",
+  "rewrite": "Entries close January 15."
+ },
+ {
+  "group": "Dates and times",
+  "expect": "pass",
+  "draft": "The sale starts January 15.",
+  "rewrite": "The sale starts on 15 January."
+ },
+ {
+  "group": "Dates and times",
+  "expect": "flag",
+  "draft": "The sale starts January 15.",
+  "rewrite": "The sale starts January 16."
+ },
+ {
+  "group": "Dates and times",
+  "expect": "flag",
+  "draft": "We opened in 2019.",
+  "rewrite": "We opened in 2009."
+ },
+ {
+  "group": "Days",
+  "expect": "flag",
+  "draft": "We roast every Tuesday.",
+  "rewrite": "We roast every Friday."
+ },
+ {
+  "group": "Days",
+  "expect": "pass",
+  "draft": "We roast every Tuesday.",
+  "rewrite": "We roast on Tuesdays."
+ },
+ {
+  "group": "Places and names",
+  "expect": "flag",
+  "draft": "We roast in Arkansas.",
+  "rewrite": "We roast in Kansas."
+ },
+ {
+  "group": "Places and names",
+  "expect": "flag",
+  "draft": "We roast near the river.",
+  "rewrite": "We roast near Memphis."
+ },
+ {
+  "group": "Places and names",
+  "expect": "flag",
+  "draft": "We roast near the river.",
+  "rewrite": "Memphis is where we roast."
+ },
+ {
+  "group": "Places and names",
+  "expect": "flag",
+  "draft": "We ship across the state.",
+  "rewrite": "We ship to canada."
+ },
+ {
+  "group": "Places and names",
+  "expect": "pass",
+  "draft": "Our shop is in New York City.",
+  "rewrite": "Visit our New York shop."
+ },
+ {
+  "group": "Acronyms",
+  "expect": "flag",
+  "draft": "We make a tonic.",
+  "rewrite": "Our tonic is FDA approved."
+ },
+ {
+  "group": "Web addresses",
+  "expect": "flag",
+  "draft": "Find us at example.com.",
+  "rewrite": "Find us at example.org."
+ },
+ {
+  "group": "Web addresses",
+  "expect": "pass",
+  "draft": "Find us at https://example.com/.",
+  "rewrite": "Find us at example.com."
+ },
+ {
+  "group": "Gaps left for you",
+  "expect": "pass",
+  "draft": "We sell cups.",
+  "rewrite": "Cups cost [PRICE] in [CITY]."
+ },
+ {
+  "group": "Claims in plain words",
+  "expect": "flag",
+  "draft": "We ship on weekdays.",
+  "rewrite": "We ship free on weekdays."
+ },
+ {
+  "group": "Claims in plain words",
+  "expect": "flag",
+  "draft": "We fix brakes.",
+  "rewrite": "We are the award-winning brake shop."
+ },
+ {
+  "group": "Claims in plain words",
+  "expect": "flag",
+  "draft": "We do not offer refunds.",
+  "rewrite": "We offer refunds."
+ },
+ {
+  "group": "Claims in plain words",
+  "expect": "flag",
+  "draft": "Some parts carry a warranty.",
+  "rewrite": "Every part carries a warranty."
+ },
+ {
+  "group": "Claims in plain words",
+  "expect": "pass",
+  "draft": "We fix brakes and we do it well.",
+  "rewrite": "We fix brakes well."
+ }
+]

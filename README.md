@@ -4,7 +4,7 @@
 
 [![test](https://github.com/letsgotime/rail-redline/actions/workflows/test.yml/badge.svg)](https://github.com/letsgotime/rail-redline/actions/workflows/test.yml) ![license MIT](https://img.shields.io/badge/license-MIT-F6A62B) ![dependencies 0](https://img.shields.io/badge/dependencies-0-F04E1A) ![node 18+](https://img.shields.io/badge/node-18%2B-9AA0AA)
 
-RAIL Redline is a command line tool and a library that edits copy written by a model or a committee. It cuts the words that make a reader suspect a machine wrote the page, keeps every number, price, date and name you gave it, and refuses to add new ones. Every run ends with a receipt, so the edit can be checked months later. Use it to humanize AI text before it ships, to hold a folder of docs to one standard in CI, or to rewrite a page in a voice you define.
+RAIL Redline is a command line tool and a library that edits copy written by a model or a committee. It cuts the words that make a reader suspect a machine wrote the page, tells the model to keep your facts and add none, and flags numbers, prices, dates and names your draft does not support. The check is not perfect: see [what it catches and misses](ACCURACY.md). Every run ends with a receipt, so the edit can be checked months later. Use it to humanize AI text before it ships, to hold a folder of docs to one standard in CI, or to rewrite a page in a voice you define.
 
 The rewrite runs on [Claude](https://claude.com), the AI model made by Anthropic. The offline `check` needs no model. Paddock20 is not affiliated with or endorsed by Anthropic.
 

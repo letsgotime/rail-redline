@@ -15,7 +15,10 @@
     "src",
     "examples",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md",
+    "ACCURACY.md",
+    "SECURITY.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.js",
