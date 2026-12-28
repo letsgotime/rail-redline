@@ -1,0 +1,22 @@
+name: The fact check got it wrong
+description: It missed a changed fact, or flagged a true one
+body:
+  - type: textarea
+    attributes:
+      label: The draft
+      description: Remove anything private.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: The rewrite
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: What went wrong
+      options:
+        - It missed a changed or invented fact
+        - It flagged something the draft does support
+    validations:
+      required: true
