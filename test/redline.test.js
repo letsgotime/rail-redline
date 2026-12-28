@@ -219,3 +219,32 @@ test('formatOutput puts the three parts in order', () => {
   assert.ok(out.indexOf('## Clean copy') < out.indexOf('## Redline'));
   assert.ok(out.indexOf('## Redline') < out.indexOf('## Receipt'));
 });
+
+test('a cut-off answer is an error, never a passing run', async () => {
+  const cut = { ok: true, status: 200, json: async () => ({ stop_reason: 'max_tokens', content: [{ type: 'text', text: '<copy>\nLarkspur' }], usage: {} }) };
+  await assert.rejects(redline({ ...base, fetchImpl: mockFetch([cut]) }), /cut off/);
+});
+
+test('a refusal is reported as a refusal', async () => {
+  const no = { ok: true, status: 200, json: async () => ({ stop_reason: 'refusal', content: [], usage: {} }) };
+  await assert.rejects(redline({ ...base, fetchImpl: mockFetch([no]) }), /declined/);
+});
+
+test('a dropped fact triggers the retry', async () => {
+  const short = 'Larkspur Coffee Roasters roasts every Tuesday.';
+  const f = mockFetch([modelReply(short), modelReply(GOOD)]);
+  const r = await redline({ ...base, fetchImpl: f });
+  assert.match(f.calls[1].body.messages[2].content, /Missing fact "\$14\.50"/);
+  assert.equal(r.passed, true);
+});
+
+test('a short surface or a stated intent may cut facts, and the receipt lists them', async () => {
+  const short = 'Larkspur Coffee Roasters roasts every Tuesday.';
+  for (const extra of [{ destination: 'x' }, { intent: 'Only the roasting day, under 50 words' }]) {
+    const f = mockFetch([modelReply(short)]);
+    const r = await redline({ ...base, ...extra, fetchImpl: f });
+    assert.equal(f.calls.length, 1);
+    assert.match(r.receipt, /NOT CARRIED OVER/);
+    assert.doesNotMatch(r.receipt, /NOT CARRIED OVER:[^\n]*(?<![.\d])50(?![.\d])/);
+  }
+});

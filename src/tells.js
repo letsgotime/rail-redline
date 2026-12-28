@@ -73,6 +73,11 @@ const RAW = [
   ["in today's world", `in today${APOS}s (?:world|digital age|digital landscape)`, 'ai-era'],
   ['at the end of the day', 'at the end of the day', 'ai-era'],
 
+  ['moreover', 'moreover', 'ai-era'],
+  ['furthermore', 'furthermore', 'ai-era'],
+  ["let's dive in", `let${APOS}s (?:dive|jump) (?:in|into)`, 'ai-era'],
+  ['thrilled to announce', '(?:thrilled|excited|delighted) to (?:announce|share)', 'ai-era'],
+
   // Hedges and dead weight
   ['in order to', 'in order to', 'hedge'],
   ['strives to', 'strives? to', 'hedge'],

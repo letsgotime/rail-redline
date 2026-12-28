@@ -117,6 +117,8 @@ A prompt rule is a request, and a model can ignore it. Models invent specifics t
 
 Then the code checks the model's work. After the answer comes back, the fact scan matches every number, price, percentage, date, time, web address and proper noun in the copy against your original text. Anything unsupported gets listed. If the copy fails its own scan, or still contains a tell or a dash, the findings go back to the model for one retry. A second miss is written on the receipt and the command exits 1. Nothing is hidden.
 
+The same applies to a fact that goes missing. If your text states a price or a date and the copy drops it, the run goes back for the retry. Short surfaces with a character limit, and runs where you pass `--intent`, can cut on purpose, so there the loss is listed on the receipt instead. An answer the model did not finish is an error, and no copy is written.
+
 The scan is a containment check, not fact-checking. Nothing offline can know whether a shop opens on Tuesdays. It asks one question: did this come from your text? That makes it deterministic, instant and free, and it cannot be talked out of its answer.
 
 What it understands:

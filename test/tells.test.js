@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findTells, TELLS } from '../src/index.js';
+import { findTells, scan, TELLS } from '../src/index.js';
 
 const labels = (t) => findTells(t).map((h) => h.label);
 
@@ -49,4 +49,15 @@ test('every tell has a category and a label', () => {
 
 test('clean prose has no tells', () => {
   assert.deepEqual(findTells('The shop roasts on Tuesdays and ships in two days.'), []);
+});
+
+test('newer machine phrases are caught', () => {
+  const s = scan("Moreover, we are thrilled to announce it. Let's dive in. It's not a tool, it's a teammate.");
+  assert.equal(s.tellCount, 3);
+  assert.equal(s.bragCount, 1);
+});
+
+test('YAML front matter is skipped, a leading rule is not', () => {
+  assert.equal(scan('---\ntitle: Seamless guide\n---\nPlain words.', { markdown: true }).tellCount, 0);
+  assert.equal(scan('---\n\nA seamless guide.\n\n---\n', { markdown: true }).tellCount, 1);
 });

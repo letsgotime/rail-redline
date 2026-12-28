@@ -13,7 +13,7 @@ import { ground } from './grounding.js';
 import { receipt as makeReceipt, redlineSection } from './receipt.js';
 
 /** What is wrong with a candidate rewrite. Empty array means it passes. */
-export function problemsWith({ after, facts, length, limit }) {
+export function problemsWith({ after, facts, length, limit, dropped = [] }) {
   const problems = [];
   if (after.tellCount) {
     const list = Object.entries(after.tells).map(([k, n]) => `"${k}" x${n}`).join(', ');
@@ -23,6 +23,7 @@ export function problemsWith({ after, facts, length, limit }) {
   for (const f of facts.findings) {
     problems.push(`Unsupported ${KIND_NOUN[f.kind] ?? f.kind} "${f.value}" is not in the source text (${f.context}).`);
   }
+  for (const value of dropped) problems.push(`Missing fact "${value}". The source states it and your copy does not.`);
   if (limit && length > limit) problems.push(`The copy is ${length} characters. The limit is ${limit}.`);
   return problems;
 }
@@ -99,7 +100,10 @@ export async function redline(o) {
   const evaluate = (copy) => {
     const after = scan(copy, { markdown: true });
     const facts = factScan(support, copy);
-    const problems = problemsWith({ after, facts, length: copy.length, limit: destination.limit });
+    // A short surface or a stated intent can cut facts on purpose, so those are
+    // only listed on the receipt. Otherwise a lost fact fails the run.
+    const dropped = destination.limit || intent.trim() || !copy.trim() ? [] : keptFacts(text, copy).dropped;
+    const problems = problemsWith({ after, facts, length: copy.length, limit: destination.limit, dropped });
     if (!copy.trim()) problems.push('The answer holds no copy.');
     return { after, facts, problems };
   };
