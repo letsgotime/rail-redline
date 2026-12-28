@@ -27,6 +27,8 @@ export function stripMarkup(text, { markdown = true, html = false, links = true 
   }
   if (markdown) {
     out = out
+      // YAML front matter at the top of a file is settings, not prose.
+      .replace(/^---\r?\n(?=[\w-]+:)[\s\S]*?\r?\n---(?=\r?\n|$)/, blank)
       .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, blank)
       .replace(/<!--[\s\S]*?-->/g, blank)
       .replace(/`[^`\n]+`/g, blank)

@@ -35,6 +35,8 @@ const PHRASES = [
   ['contrast', `\\bunlike (?:most|other|everyone)\\b`],
   ['contrast', `\\bwhile (?:others|everyone else)\\b`],
 
+  ['contrast', `\\bit${APOS}s not (?:just |only |merely )?[^.!?,;\\n]{1,40}[,;] (?:it|but it)${APOS}s\\b`],
+
   // 4. self-mythology
   ['myth', `\\ban? \\w+ of one\\b`],
   ['myth', `\\ba (?:whole )?life (?:beside|spent|lived)\\b`],

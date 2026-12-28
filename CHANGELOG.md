@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 (2026-12-28)
+
+- A rewrite that drops a price, date or other fact from your draft goes back for one retry. Character-limited surfaces and `--intent` runs only list it.
+- New tells: moreover, furthermore, let's dive in, thrilled to announce. A new brag: "it's not just X, it's Y".
+- `check` skips the front matter at the top of a Markdown file.
+
 ## 1.1.0 (2026-12-28)
 
 - Picks the newest Claude Sonnet model for your key. Pin one with `--model` or `RAIL_MODEL`.

@@ -10,7 +10,7 @@ import { redline } from './redline.js';
 import { VOICE_NAMES } from './voices.js';
 import { DESTINATION_NAMES } from './destinations.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 
 const HELP = `rail: an open source AI writing editor that removes AI tells and shows its work.
 

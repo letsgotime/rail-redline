@@ -1,6 +1,8 @@
 # RAIL Redline: an open source AI writing editor that removes AI tells and shows its work
 
-<p align="center"><img src="docs/images/hero.png" alt="The rail check command listing AI tells found in a paragraph, with a count and exit code 1" width="100%"></p>
+<p align="center"><img src="docs/social-preview.png" alt="RAIL Redline, free and open source. An illustrative edit cuts a 14 word sentence to 6 words and takes 3 tells to none." width="100%"></p>
+
+**Free and open source.** Run it on your own machine with your own key, or try the hosted version in a browser: [paddock20.com/rail/redline](https://paddock20.com/rail/redline).
 
 [![test](https://github.com/letsgotime/rail-redline/actions/workflows/test.yml/badge.svg)](https://github.com/letsgotime/rail-redline/actions/workflows/test.yml) ![license MIT](https://img.shields.io/badge/license-MIT-F6A62B) ![dependencies 0](https://img.shields.io/badge/dependencies-0-F04E1A) ![node 18+](https://img.shields.io/badge/node-18%2B-9AA0AA)
 
@@ -17,6 +19,8 @@ Check a file. This is offline and free, and it exits 1 when it finds a problem:
 ```
 npx github:letsgotime/rail-redline check page.md
 ```
+
+<p align="center"><img src="docs/images/hero.png" alt="The rail check command listing AI tells found in a paragraph, with a count and exit code 1" width="100%"></p>
 
 Rewrite a file with your own Anthropic key:
 
@@ -116,6 +120,8 @@ Add `--intent "what the copy should become"` to say what you want in your own wo
 A prompt rule is a request, and a model can ignore it. Models invent specifics that read as true: an acreage, a town, a price, a deadline. The first rule in the prompt is rule zero, which outranks every other instruction: never add a fact the original lacks. When the copy needs a specific it does not have, it leaves a bracketed gap such as `[PRICE]` for you to fill.
 
 Then the code checks the model's work. After the answer comes back, the fact scan matches every number, price, percentage, date, time, web address and proper noun in the copy against your original text. Anything unsupported gets listed. If the copy fails its own scan, or still contains a tell or a dash, the findings go back to the model for one retry. A second miss is written on the receipt and the command exits 1. Nothing is hidden.
+
+The same applies to a fact that goes missing. If your text states a price or a date and the copy drops it, the run goes back for the retry. Short surfaces with a character limit, and runs where you pass `--intent`, can cut on purpose, so there the loss is listed on the receipt instead. An answer the model did not finish is an error, and no copy is written.
 
 The scan is a containment check, not fact-checking. Nothing offline can know whether a shop opens on Tuesdays. It asks one question: did this come from your text? That makes it deterministic, instant and free, and it cannot be talked out of its answer.
 

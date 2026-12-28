@@ -80,7 +80,7 @@ export function buildRetryMessage(problems) {
   return [
     'Your output failed its scan. Fix every item below and reply in the same format.',
     ...problems.map((p) => `- ${p}`),
-    'Remove each unsupported fact or replace it with a bracketed gap such as [PRICE]. Do not add anything new.',
+    'Remove each unsupported fact or replace it with a bracketed gap such as [PRICE]. Put back each missing fact as the source states it. Do not add anything new.',
   ].join('\n');
 }
 
