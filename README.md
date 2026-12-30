@@ -226,4 +226,4 @@ MIT. See [`LICENSE`](LICENSE).
 
 ---
 
-Built by Paddock20, a custom software development company. Free to use, free to change. Want it set up for your team or built into your site? [paddock20.com/discovery](https://paddock20.com/discovery)
+Made by [Paddock20](https://paddock20.com), a website design and development company in Nashville, TN. See [website development services](https://paddock20.com/website-development). Free to use, free to change. Want it set up for your team or built into your site? [paddock20.com/discovery](https://paddock20.com/discovery)
